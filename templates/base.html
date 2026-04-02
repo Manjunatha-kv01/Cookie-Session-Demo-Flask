@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ theme | default('dark') }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Cookie & Session Demo{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ── THEME VARIABLES ── */
+    :root,
+    [data-theme="dark"] {
+      --bg:       #0d1117;
+      --surface:  #161b22;
+      --card:     #1c2333;
+      --border:   #30363d;
+      --border-b: #484f58;
+      --text:     #e6edf3;
+      --muted:    #8b949e;
+      --dim:      #484f58;
+      --accent:   #58a6ff;
+      --accent-g: rgba(88,166,255,0.12);
+      --green:    #3fb950;
+      --green-g:  rgba(63,185,80,0.12);
+      --amber:    #e3b341;
+      --amber-g:  rgba(227,179,65,0.12);
+      --red:      #f85149;
+      --red-g:    rgba(248,81,73,0.12);
+      --purple:   #bc8cff;
+      --teal:     #39d353;
+      --tag-bg:   rgba(56,139,253,0.1);
+      --input-bg: #010409;
+      --shadow:   0 8px 32px rgba(0,0,0,0.4);
+      --code-bg:  #0d1117;
+    }
+
+    [data-theme="light"] {
+      --bg:       #f6f8fa;
+      --surface:  #ffffff;
+      --card:     #f6f8fa;
+      --border:   #d0d7de;
+      --border-b: #afb8c1;
+      --text:     #1f2328;
+      --muted:    #636c76;
+      --dim:      #afb8c1;
+      --accent:   #0969da;
+      --accent-g: rgba(9,105,218,0.08);
+      --green:    #1a7f37;
+      --green-g:  rgba(26,127,55,0.08);
+      --amber:    #9a6700;
+      --amber-g:  rgba(154,103,0,0.08);
+      --red:      #d1242f;
+      --red-g:    rgba(209,36,47,0.08);
+      --purple:   #8250df;
+      --teal:     #1a7f37;
+      --tag-bg:   rgba(9,105,218,0.08);
+      --input-bg: #ffffff;
+      --shadow:   0 4px 16px rgba(0,0,0,0.1);
+      --code-bg:  #f6f8fa;
+    }
+
+    [data-theme="solarized"] {
+      --bg:       #002b36;
+      --surface:  #073642;
+      --card:     #083f4e;
+      --border:   #094657;
+      --border-b: #2aa198;
+      --text:     #fdf6e3;
+      --muted:    #93a1a1;
+      --dim:      #586e75;
+      --accent:   #268bd2;
+      --accent-g: rgba(38,139,210,0.12);
+      --green:    #859900;
+      --green-g:  rgba(133,153,0,0.12);
+      --amber:    #b58900;
+      --amber-g:  rgba(181,137,0,0.12);
+      --red:      #dc322f;
+      --red-g:    rgba(220,50,47,0.12);
+      --purple:   #6c71c4;
+      --teal:     #2aa198;
+      --tag-bg:   rgba(38,139,210,0.1);
+      --input-bg: #002b36;
+      --shadow:   0 8px 32px rgba(0,0,0,0.5);
+      --code-bg:  #00212b;
+    }
+
+    [data-theme="ocean"] {
+      --bg:       #0e1628;
+      --surface:  #131d35;
+      --card:     #192540;
+      --border:   #1e2f52;
+      --border-b: #2a4170;
+      --text:     #cdd6f4;
+      --muted:    #7f849c;
+      --dim:      #45475a;
+      --accent:   #89b4fa;
+      --accent-g: rgba(137,180,250,0.12);
+      --green:    #a6e3a1;
+      --green-g:  rgba(166,227,161,0.1);
+      --amber:    #f9e2af;
+      --amber-g:  rgba(249,226,175,0.1);
+      --red:      #f38ba8;
+      --red-g:    rgba(243,139,168,0.1);
+      --purple:   #cba6f7;
+      --teal:     #94e2d5;
+      --tag-bg:   rgba(137,180,250,0.1);
+      --input-bg: #0a1020;
+      --shadow:   0 8px 32px rgba(0,0,0,0.5);
+      --code-bg:  #0a1020;
+    }
+
+    /* ── BASE ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      line-height: 1.6;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    /* ── NAV ── */
+    nav {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .nav-brand {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-brand .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--green);
+      animation: pulse 2s ease infinite;
+    }
+    .nav-right { display: flex; align-items: center; gap: 12px; }
+    .nav-chip {
+      background: var(--tag-bg);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      padding: 3px 10px;
+      border-radius: 100px;
+      letter-spacing: .06em;
+    }
+    .nav-link {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      transition: all .2s;
+    }
+    .nav-link:hover { color: var(--text); border-color: var(--border); background: var(--card); }
+    .nav-link.danger { color: var(--red); }
+    .nav-link.danger:hover { border-color: var(--red-g); background: var(--red-g); }
+
+    /* ── MAIN ── */
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    /* ── FLASH MESSAGES ── */
+    .flash-wrap { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
+    .flash {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      border: 1px solid;
+      animation: slideIn .25s ease;
+    }
+    .flash-icon { flex-shrink: 0; font-size: 15px; }
+    .flash.success { background: var(--green-g); border-color: rgba(63,185,80,.3); color: var(--green); }
+    .flash.error   { background: var(--red-g);   border-color: rgba(248,81,73,.3); color: var(--red); }
+    .flash.warning { background: var(--amber-g); border-color: rgba(227,179,65,.3); color: var(--amber); }
+    .flash.info    { background: var(--accent-g);border-color: rgba(88,166,255,.3); color: var(--accent); }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+    }
+    .card-title {
+      font-size: 14px; font-weight: 600; margin-bottom: 16px;
+      display: flex; align-items: center; gap: 8px; color: var(--text);
+    }
+
+    /* ── FORM ELEMENTS ── */
+    .form-group { margin-bottom: 18px; }
+    .form-label {
+      display: block; font-size: 12px; font-weight: 500;
+      color: var(--muted); margin-bottom: 6px;
+      letter-spacing: .05em; text-transform: uppercase;
+    }
+    .form-input {
+      width: 100%; padding: 10px 14px;
+      background: var(--input-bg); border: 1px solid var(--border);
+      border-radius: 8px; color: var(--text);
+      font-family: 'Inter', sans-serif; font-size: 14px;
+      outline: none; transition: border-color .2s, box-shadow .2s;
+    }
+    .form-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-g);
+    }
+    .form-input.error { border-color: var(--red); }
+    .form-hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+    /* ── BUTTONS ── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 20px; border-radius: 8px; border: 1px solid;
+      font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 500;
+      cursor: pointer; transition: all .2s; text-decoration: none;
+    }
+    .btn-primary {
+      background: var(--accent); border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 4px 14px var(--accent-g); }
+    .btn-ghost {
+      background: transparent; border-color: var(--border);
+      color: var(--muted);
+    }
+    .btn-ghost:hover { border-color: var(--border-b); color: var(--text); background: var(--card); }
+    .btn-danger { background: var(--red-g); border-color: rgba(248,81,73,.4); color: var(--red); }
+    .btn-danger:hover { background: rgba(248,81,73,.2); }
+    .btn-full { width: 100%; justify-content: center; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; transform: none !important; }
+
+    /* ── BADGE ── */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-family: 'JetBrains Mono', monospace; font-size: 10px;
+      padding: 2px 8px; border-radius: 100px; border: 1px solid;
+      letter-spacing: .06em;
+    }
+    .badge-blue   { background: var(--accent-g); border-color: rgba(88,166,255,.3); color: var(--accent); }
+    .badge-green  { background: var(--green-g);  border-color: rgba(63,185,80,.3);  color: var(--green); }
+    .badge-amber  { background: var(--amber-g);  border-color: rgba(227,179,65,.3); color: var(--amber); }
+    .badge-purple { background: rgba(188,140,255,.12); border-color: rgba(188,140,255,.3); color: var(--purple); }
+
+    /* ── CODE ── */
+    .code-block {
+      background: var(--code-bg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 16px;
+      font-family: 'JetBrains Mono', monospace; font-size: 12px;
+      color: var(--text); overflow-x: auto; line-height: 1.8;
+    }
+    .kw  { color: #ff7b72; }
+    .str { color: #a5d6ff; }
+    .fn  { color: #d2a8ff; }
+    .cm  { color: var(--muted); }
+    .val { color: #79c0ff; }
+
+    /* ── DIVIDER ── */
+    .divider {
+      height: 1px; background: var(--border); margin: 24px 0;
+      position: relative;
+    }
+    .divider-label {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      background: var(--surface); padding: 0 12px;
+      font-size: 11px; color: var(--muted); white-space: nowrap;
+    }
+
+    /* ── CHECKBOX ── */
+    .checkbox-row {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; color: var(--muted); cursor: pointer;
+    }
+    .checkbox-row input[type=checkbox] {
+      width: 15px; height: 15px; cursor: pointer;
+      accent-color: var(--accent);
+    }
+
+    /* ── ANIMATIONS ── */
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(.8);} }
+    @keyframes slideIn { from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:none;} }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:none;} }
+    .fade-up { animation: fadeUp .4s ease both; }
+    .fade-up-1 { animation-delay: .05s; }
+    .fade-up-2 { animation-delay: .1s; }
+    .fade-up-3 { animation-delay: .15s; }
+
+    /* ── RESPONSIVE ── */
+    @media(max-width:600px) {
+      nav { padding: 0 16px; }
+      main { padding: 24px 16px 60px; }
+    }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  {% if session.get('user') %}
+  <nav>
+    <a href="/dashboard" class="nav-brand">
+      <span class="dot"></span>
+      Flask Session Demo
+    </a>
+    <div class="nav-right">
+      <span class="nav-chip">{{ session['user'] }}</span>
+      <a href="/api/session-info" target="_blank" class="nav-link">API</a>
+      <a href="/logout" class="nav-link danger">Logout</a>
+    </div>
+  </nav>
+  {% else %}
+  <nav>
+    <a href="/" class="nav-brand">
+      <span style="font-size:16px">🔐</span>
+      Flask Session Demo
+    </a>
+    <div class="nav-right">
+      <a href="/" class="nav-link">Login</a>
+      <a href="/register" class="nav-link">Register</a>
+    </div>
+  </nav>
+  {% endif %}
+
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-wrap">
+          {% for category, message in messages %}
+            <div class="flash {{ category }}">
+              <span class="flash-icon">
+                {% if category == 'success' %}✓
+                {% elif category == 'error' %}✗
+                {% elif category == 'warning' %}⚠
+                {% else %}ℹ{% endif %}
+              </span>
+              {{ message }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <script>
+    // Live theme switching — reads/writes the cookie directly from JS
+    function setTheme(name) {
+      document.documentElement.setAttribute('data-theme', name);
+      document.cookie = `user_theme=${name}; max-age=${60*60*24*30}; path=/; samesite=lax`;
+    }
+
+    // Apply theme from cookie on page load (instant, no flash)
+    (function() {
+      const cookies = document.cookie.split(';').reduce((a, c) => {
+        const [k, v] = c.trim().split('=');
+        a[k] = v;
+        return a;
+      }, {});
+      if (cookies.user_theme) {
+        document.documentElement.setAttribute('data-theme', cookies.user_theme);
+      }
+    })();
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

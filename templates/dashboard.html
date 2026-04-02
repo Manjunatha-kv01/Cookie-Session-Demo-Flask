@@ -1,0 +1,529 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Cookie & Session Demo{% endblock %}
+
+{% block head %}
+<style>
+/* ── LAYOUT ── */
+.page-header {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px; margin-bottom: 32px;
+}
+.page-title { font-size: 22px; font-weight: 700; letter-spacing: -.02em; margin-bottom: 4px; }
+.page-sub { font-size: 13px; color: var(--muted); }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-bottom: 20px; }
+@media(max-width:700px) { .grid-2,.grid-3 { grid-template-columns: 1fr; } }
+
+/* ── METRIC CARD ── */
+.metric-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 20px;
+}
+.metric-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; color: var(--muted); letter-spacing: .1em;
+  margin-bottom: 8px; text-transform: uppercase;
+}
+.metric-value {
+  font-size: 20px; font-weight: 600; color: var(--text); margin-bottom: 4px;
+}
+.metric-sub { font-size: 12px; color: var(--muted); }
+.metric-icon { font-size: 24px; margin-bottom: 8px; }
+
+/* ── STORAGE PANEL ── */
+.storage-panel {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; margin-bottom: 20px; overflow: hidden;
+}
+.storage-tabs {
+  display: flex; border-bottom: 1px solid var(--border);
+}
+.stab {
+  flex: 1; padding: 12px 16px;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px;
+  color: var(--muted); cursor: pointer;
+  background: none; border: none; border-bottom: 2px solid transparent;
+  transition: all .2s; text-align: center; letter-spacing: .06em;
+}
+.stab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.stab-content { display: none; padding: 20px; }
+.stab-content.active { display: block; }
+
+/* ── KV TABLE ── */
+.kv-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.kv-table th {
+  text-align: left; padding: 8px 12px;
+  font-family: 'JetBrains Mono', monospace; font-size: 10px;
+  color: var(--muted); letter-spacing: .1em;
+  border-bottom: 1px solid var(--border); font-weight: 400;
+}
+.kv-table td {
+  padding: 10px 12px; border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.kv-table tr:last-child td { border-bottom: none; }
+.kv-table tbody tr:hover td { background: var(--card); }
+.kv-key { font-family: 'JetBrains Mono', monospace; color: #f9a8d4; }
+.kv-val { font-family: 'JetBrains Mono', monospace; color: #86efac; word-break: break-all; }
+.kv-where { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); }
+
+/* ── THEME SWITCHER ── */
+.theme-grid {
+  display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px;
+}
+.theme-btn {
+  padding: 8px 16px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--card);
+  color: var(--text); font-size: 12px; cursor: pointer;
+  transition: all .2s; font-family: 'Inter', sans-serif;
+  display: flex; align-items: center; gap: 8px;
+}
+.theme-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-g); }
+.theme-btn.current { border-color: var(--green); color: var(--green); background: var(--green-g); }
+.theme-swatch { width: 12px; height: 12px; border-radius: 50%; }
+
+/* ── CODE COMPARE ── */
+.compare-grid {
+  display: grid; grid-template-columns: 1fr 1fr 1fr;
+  gap: 14px; margin-bottom: 20px;
+}
+@media(max-width:700px) { .compare-grid { grid-template-columns: 1fr; } }
+.compare-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; overflow: hidden;
+}
+.compare-head {
+  padding: 12px 16px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13px; font-weight: 600;
+}
+.compare-body { padding: 16px; }
+.compare-point {
+  display: flex; align-items: flex-start; gap: 8px;
+  font-size: 11px; color: var(--muted); margin-bottom: 8px;
+  line-height: 1.5;
+}
+.compare-point:last-child { margin-bottom: 0; }
+.cp-dot { width: 4px; height: 4px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+
+/* ── FLOW DIAGRAM ── */
+.flow-row {
+  display: flex; align-items: center; gap: 6px;
+  flex-wrap: wrap; padding: 16px; gap: 6px;
+}
+.flow-node {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 14px;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px;
+  white-space: nowrap;
+}
+.flow-node.session { border-color: rgba(88,166,255,.4); color: var(--accent); background: var(--accent-g); }
+.flow-node.cookie  { border-color: rgba(227,179,65,.4); color: var(--amber); background: var(--amber-g); }
+.flow-node.server  { border-color: rgba(63,185,80,.4); color: var(--green); background: var(--green-g); }
+.flow-arrow { color: var(--dim); font-size: 16px; }
+
+/* ── SECTION LABEL ── */
+.sec-label {
+  font-family: 'JetBrains Mono', monospace; font-size: 10px;
+  color: var(--muted); letter-spacing: .14em; text-transform: uppercase;
+  margin-bottom: 16px; display: flex; align-items: center; gap: 12px;
+}
+.sec-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- PAGE HEADER -->
+<div class="page-header fade-up">
+  <div>
+    <div class="page-title">👋 Welcome, {{ user }}</div>
+    <div class="page-sub">
+      Protected route &nbsp;·&nbsp; Session active &nbsp;·&nbsp;
+      Theme: <strong style="color:var(--accent)">{{ theme }}</strong> &nbsp;·&nbsp;
+      Last seen: <span style="color:var(--muted)">{{ last_seen }}</span>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <span class="badge badge-green">🔒 Session Active</span>
+    <span class="badge badge-amber">🍪 Cookies: {{ cookie_info|length }}</span>
+    <a href="/api/session-info" target="_blank" class="badge badge-purple" style="text-decoration:none;cursor:pointer">⚡ API JSON</a>
+  </div>
+</div>
+
+<!-- METRIC CARDS -->
+<div class="grid-3 fade-up fade-up-1">
+  <div class="metric-card">
+    <div class="metric-icon">🧑‍💻</div>
+    <div class="metric-label">Logged In As</div>
+    <div class="metric-value">{{ session_info.user }}</div>
+    <div class="metric-sub">Role: {{ session_info.role }}</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-icon">🍪</div>
+    <div class="metric-label">Active Cookies</div>
+    <div class="metric-value">{{ cookie_info|length }}</div>
+    <div class="metric-sub">Stored in your browser</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-icon">🔐</div>
+    <div class="metric-label">Auth Method</div>
+    <div class="metric-value">Session</div>
+    <div class="metric-sub">Server-side &nbsp;·&nbsp; httpOnly</div>
+  </div>
+</div>
+
+<!-- STORAGE PANEL -->
+<div class="sec-label fade-up fade-up-2">LIVE STORAGE VIEWER</div>
+<div class="storage-panel fade-up fade-up-2">
+  <div class="storage-tabs">
+    <button class="stab active" onclick="showTab('session')">🖥 Session Data</button>
+    <button class="stab" onclick="showTab('cookies')">🍪 Browser Cookies</button>
+    <button class="stab" onclick="showTab('jwt')">⚡ JWT Token</button>
+  </div>
+
+  <!-- Session tab -->
+  <div class="stab-content active" id="tab-session">
+    <p style="font-size:12px;color:var(--muted);margin-bottom:14px">
+      Session data is stored <strong style="color:var(--text)">on the server</strong> — the browser only has a signed <code style="color:var(--accent)">session</code> cookie pointing to it.
+    </p>
+    <table class="kv-table">
+      <thead><tr><th>Key</th><th>Value</th><th>Type</th><th>Where stored</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="kv-key">session["user"]</td>
+          <td class="kv-val">{{ session_info.user }}</td>
+          <td><span class="badge badge-blue">SESSION</span></td>
+          <td class="kv-where">Server memory</td>
+        </tr>
+        <tr>
+          <td class="kv-key">session_info.role</td>
+          <td class="kv-val">{{ session_info.role }}</td>
+          <td><span class="badge badge-blue">SESSION</span></td>
+          <td class="kv-where">Server memory</td>
+        </tr>
+        <tr>
+          <td class="kv-key">session_info.email</td>
+          <td class="kv-val">{{ session_info.email }}</td>
+          <td><span class="badge badge-blue">SESSION</span></td>
+          <td class="kv-where">Server memory</td>
+        </tr>
+        <tr>
+          <td class="kv-key">session_info.joined</td>
+          <td class="kv-val">{{ session_info.joined }}</td>
+          <td><span class="badge badge-blue">SESSION</span></td>
+          <td class="kv-where">Server memory</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="code-block" style="margin-top:16px;font-size:11px">
+      <span class="cm"># How Flask stores it internally</span><br>
+      <span class="fn">session</span>[<span class="str">"user"</span>] = <span class="str">"{{ session_info.user }}"</span><br>
+      <span class="cm"># → Signed cookie: session=eyJ... (tamper-proof, server validates)</span>
+    </div>
+  </div>
+
+  <!-- Cookies tab -->
+  <div class="stab-content" id="tab-cookies">
+    <p style="font-size:12px;color:var(--muted);margin-bottom:14px">
+      Cookies are stored <strong style="color:var(--text)">in your browser</strong> and sent with every request automatically.
+      Theme + last-seen cookies <em>survive logout</em> — session does not.
+    </p>
+    <table class="kv-table">
+      <thead><tr><th>Cookie Name</th><th>Value</th><th>Purpose</th></tr></thead>
+      <tbody>
+        {% for name, value in cookie_info.items() %}
+        <tr>
+          <td class="kv-key">{{ name }}</td>
+          <td class="kv-val" style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="{{ value }}">{{ value[:60] }}{% if value|length > 60 %}…{% endif %}</td>
+          <td>
+            {% if 'theme' in name %}
+              <span class="badge badge-amber">Theme Pref</span>
+            {% elif 'session' in name %}
+              <span class="badge badge-blue">Auth</span>
+            {% elif 'seen' in name %}
+              <span class="badge badge-green">Tracking</span>
+            {% elif 'remember' in name %}
+              <span class="badge badge-purple">Remember Me</span>
+            {% else %}
+              <span class="badge badge-purple">Other</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" style="text-align:center;color:var(--muted);padding:20px">No visible cookies found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="code-block" style="margin-top:16px;font-size:11px">
+      <span class="cm"># How Flask reads a cookie</span><br>
+      theme = <span class="fn">request</span>.cookies.<span class="fn">get</span>(<span class="str">"user_theme"</span>, <span class="str">"dark"</span>)<br>
+      <span class="cm"># → "{{ theme }}"  (current value)</span>
+    </div>
+  </div>
+
+  <!-- JWT tab -->
+  <div class="stab-content" id="tab-jwt">
+    <p style="font-size:12px;color:var(--muted);margin-bottom:14px">
+      JWT (JSON Web Token) is a <strong style="color:var(--text)">stateless</strong> alternative — no server storage needed.
+      The server encodes user info into a signed token the client carries.
+    </p>
+    <div id="jwt-display">
+      <button class="btn btn-ghost" onclick="fetchJWT()" id="jwt-btn">
+        ⚡ Generate JWT Token
+      </button>
+    </div>
+    <div class="code-block" style="margin-top:16px;font-size:11px">
+      <span class="cm"># Flask-JWT (stateless auth)</span><br>
+      <span class="cm"># POST /api/token → { "username": "...", "password": "..." }</span><br>
+      header  = base64(<span class="str">'{"alg":"HS256","typ":"JWT"}'</span>)<br>
+      payload = base64(<span class="str">'{"sub":"{{ session_info.user }}","exp":"..."}'</span>)<br>
+      sig     = HMAC_SHA256(header + <span class="str">"."</span> + payload, SECRET)<br>
+      token   = header + <span class="str">"."</span> + payload + <span class="str">"."</span> + sig
+    </div>
+    <div style="margin-top:14px;font-size:12px;color:var(--muted)">
+      <strong style="color:var(--text)">Session vs JWT:</strong>
+      Session requires server storage (scales with Redis). JWT is stateless (scales horizontally, but harder to revoke).
+    </div>
+  </div>
+</div>
+
+<!-- THEME SWITCHER -->
+<div class="sec-label fade-up fade-up-2">THEME PREFERENCE (COOKIE-POWERED)</div>
+<div class="card fade-up fade-up-2" style="margin-bottom:20px">
+  <div class="card-title">🎨 Switch Theme</div>
+  <p style="font-size:13px;color:var(--muted);margin-bottom:0">
+    Each click sets a <code style="color:var(--amber)">user_theme</code> cookie (30-day expiry). It survives logout. Try switching, logging out, and logging back in — your theme is remembered.
+  </p>
+  <div class="theme-grid">
+    <button class="theme-btn {% if theme == 'dark' %}current{% endif %}" onclick="switchTheme('dark')">
+      <span class="theme-swatch" style="background:#0d1117;border:1px solid #30363d"></span>
+      Dark
+    </button>
+    <button class="theme-btn {% if theme == 'light' %}current{% endif %}" onclick="switchTheme('light')">
+      <span class="theme-swatch" style="background:#f6f8fa;border:1px solid #d0d7de"></span>
+      Light
+    </button>
+    <button class="theme-btn {% if theme == 'solarized' %}current{% endif %}" onclick="switchTheme('solarized')">
+      <span class="theme-swatch" style="background:#002b36;border:1px solid #2aa198"></span>
+      Solarized
+    </button>
+    <button class="theme-btn {% if theme == 'ocean' %}current{% endif %}" onclick="switchTheme('ocean')">
+      <span class="theme-swatch" style="background:#0e1628;border:1px solid #89b4fa"></span>
+      Ocean
+    </button>
+  </div>
+  <div style="margin-top:14px">
+    <div class="code-block" style="font-size:11px">
+      <span class="cm"># Server sets cookie (set-theme route)</span><br>
+      resp.set_cookie(<span class="str">"user_theme"</span>, theme_name, max_age=<span class="val">60*60*24*30</span>,<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;httponly=<span class="kw">False</span>, samesite=<span class="str">"Lax"</span>)<br>
+      <br>
+      <span class="cm"># JS live-switch (no page reload)</span><br>
+      <span class="fn">document</span>.documentElement.setAttribute(<span class="str">"data-theme"</span>, name)<br>
+      <span class="fn">document</span>.cookie = <span class="str">`user_theme=${name}; max-age=2592000`</span>
+    </div>
+  </div>
+</div>
+
+<!-- DATA FLOW -->
+<div class="sec-label fade-up fade-up-3">DATA FLOW ON EVERY REQUEST</div>
+<div class="card fade-up fade-up-3" style="margin-bottom:20px">
+  <div class="flow-row">
+    <div class="flow-node">📱 Browser</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-node cookie">🍪 Sends cookies automatically</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-node server">⚙️ Flask Server</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-node session">🔐 Validates session["user"]</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-node cookie">🎨 Reads theme cookie</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-node server">📄 Renders dashboard</div>
+  </div>
+</div>
+
+<!-- SESSION vs COOKIE vs JWT COMPARE -->
+<div class="sec-label fade-up fade-up-3">SESSION vs COOKIE vs JWT</div>
+<div class="compare-grid fade-up fade-up-3">
+  <div class="compare-card">
+    <div class="compare-head" style="background:var(--accent-g)">
+      <span>🔐</span>
+      <span style="color:var(--accent)">Session</span>
+      <span class="badge badge-blue">Server-side</span>
+    </div>
+    <div class="compare-body">
+      <div class="compare-point">
+        <div class="cp-dot" style="background:var(--green)"></div>
+        <span>Stored on server — user can't tamper</span>
+      </div>
+      <div class="compare-point">
+        <div class="cp-dot" style="background:var(--green)"></div>
+        <span>Instant revocation on logout</span>
+      </div>
+      <div class="compare-point">
+        <div class="cp-dot" style="background:var(--red)"></div>
+        <span>Doesn't scale without Redis/DB</span>
+      </div>
+      <div class="compare-point">
+        <div class="cp-dot" style="background:var(--red)"></div>
+        <span>Requires sticky sessions in clusters</span>
+      </div>
+      <div class="compare-point">
+        <div class="cp-dot" style="background:var(--amber)"></div>
+        <span>Best for: auth, cart, forms</span>
+      </div>
+      <div class="code-block" style="margin-top:12px;font-size:10px">
+        session[<span class="str">"user"</span>] = username<br>
+        session.get(<span class="str">"user"</span>)
+      </div>
+    </div>
+  </div>
+
+  <div class="compare-card">
+    <div class="compare-head" style="background:var(--amber-g)">
+      <span>🍪</span>
+      <span style="color:var(--amber)">Cookie</span>
+      <span class="badge badge-amber">Client-side</span>
+    </div>
+    <div class="compare-body">
+      <div class="compare-point">
+        <div class="cp-dot" style="background:var(--green)"></div>
+        <span>Stored in browser — no server memory</span>
+      </div>
+      <div class="compare-point">
+        <div class="cp-dot" style="background:var(--green)"></div>
+        <span>Survives browser restart (persistent)</span>
+      </div>
+      <div class="compare-point">
+        <div class="cp-dot" style="background:var(--red)"></div>
+        <span>Can be stolen (use httpOnly + secure)</span>
+      </div>
+      <div class="compare-point">
+        <div class="cp-dot" style="background:var(--red)"></div>
+        <span>Size limit ~4KB per cookie</span>
+      </div>
+      <div class="compare-point">
+        <div class="cp-dot" style="background:var(--amber)"></div>
+        <span>Best for: theme, language, tracking</span>
+      </div>
+      <div class="code-block" style="margin-top:12px;font-size:10px">
+        resp.set_cookie(<span class="str">"theme"</span>, <span class="str">"dark"</span>)<br>
+        request.cookies.get(<span class="str">"theme"</span>)
+      </div>
+    </div>
+  </div>
+
+  <div class="compare-card">
+    <div class="compare-head" style="background:var(--purple-g,rgba(188,140,255,.1))">
+      <span>⚡</span>
+      <span style="color:var(--purple)">JWT</span>
+      <span class="badge badge-purple">Stateless</span>
+    </div>
+    <div class="compare-body">
+      <div class="compare-point">
+        <div class="cp-dot" style="background:var(--green)"></div>
+        <span>No server storage — scales infinitely</span>
+      </div>
+      <div class="compare-point">
+        <div class="cp-dot" style="background:var(--green)"></div>
+        <span>Self-contained (user data in token)</span>
+      </div>
+      <div class="compare-point">
+        <div class="cp-dot" style="background:var(--red)"></div>
+        <span>Can't revoke before expiry (without blocklist)</span>
+      </div>
+      <div class="compare-point">
+        <div class="cp-dot" style="background:var(--red)"></div>
+        <span>Larger payload than session cookie</span>
+      </div>
+      <div class="compare-point">
+        <div class="cp-dot" style="background:var(--amber)"></div>
+        <span>Best for: APIs, microservices, mobile</span>
+      </div>
+      <div class="code-block" style="margin-top:12px;font-size:10px">
+        <span class="cm"># pip install PyJWT</span><br>
+        jwt.encode(payload, SECRET)
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LOGOUT -->
+<div class="fade-up fade-up-3" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+  <a href="/logout" class="btn btn-danger">
+    <span>🚪</span> Logout (clears session)
+  </a>
+  <a href="/api/session-info" target="_blank" class="btn btn-ghost">
+    <span>🔗</span> View raw JSON →
+  </a>
+  <div style="font-size:12px;color:var(--muted)">
+    Logout clears <code>session["user"]</code> + deletes remember-me cookie.
+    Theme cookie <em>is preserved</em> on purpose.
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── TAB SWITCHER ──
+function showTab(name) {
+  document.querySelectorAll('.stab').forEach((t, i) => {
+    const ids = ['session', 'cookies', 'jwt'];
+    t.classList.toggle('active', ids[i] === name);
+  });
+  document.querySelectorAll('.stab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+// ── THEME LIVE SWITCH ──
+function switchTheme(name) {
+  setTheme(name);  // from base.html
+  // Update button states
+  document.querySelectorAll('.theme-btn').forEach(btn => {
+    btn.classList.toggle('current', btn.textContent.trim().toLowerCase() === name);
+  });
+  // Also ping the server to set the cookie properly
+  fetch('/set-theme/' + name).catch(() => {});
+}
+
+// ── JWT FETCH ──
+async function fetchJWT() {
+  const btn = document.getElementById('jwt-btn');
+  btn.disabled = true;
+  btn.textContent = 'Generating…';
+  try {
+    const resp = await fetch('/api/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: '{{ session_info.user }}', password: '' }),
+    });
+    const data = await resp.json();
+    const token = data.token || data.error || 'Send credentials via POST /api/token';
+    const parts = token.split('.');
+    document.getElementById('jwt-display').innerHTML = `
+      <div style="margin-bottom:12px">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);margin-bottom:8px">GENERATED TOKEN (valid 1hr)</div>
+        <div class="code-block" style="font-size:10px;word-break:break-all">
+          <span style="color:#ff7b72">${parts[0] || ''}</span>.<span style="color:#a5d6ff">${parts[1] || ''}</span>.<span style="color:#3fb950">${parts[2] || ''}</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:8px">
+          <span style="color:#ff7b72">■ Header</span> &nbsp;
+          <span style="color:#a5d6ff">■ Payload (sub, iat, exp)</span> &nbsp;
+          <span style="color:#3fb950">■ Signature</span>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--muted)">
+        <strong style="color:var(--text)">POST /api/token</strong> with JSON credentials to get a fresh token.
+        Use it as <code style="color:var(--accent)">Authorization: Bearer &lt;token&gt;</code>
+      </div>`;
+  } catch(e) {
+    document.getElementById('jwt-display').innerHTML = `<div style="color:var(--red);font-size:12px">POST /api/token with JSON credentials to get a token.</div>`;
+    btn.disabled = false; btn.textContent = '⚡ Generate JWT Token';
+  }
+}
+</script>
+{% endblock %}

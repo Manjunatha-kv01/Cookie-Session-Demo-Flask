@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Register — Cookie & Session Demo{% endblock %}
+
+{% block head %}
+<style>
+.register-wrap {
+  min-height: calc(100vh - 56px);
+  display: flex; align-items: center; justify-content: center;
+  margin-top: -40px; padding: 40px 0;
+}
+.register-container { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 20px; }
+.register-header { text-align: center; }
+.register-header h1 { font-size: 26px; font-weight: 700; margin-bottom: 6px; letter-spacing: -.03em; }
+.register-header p { font-size: 13px; color: var(--muted); }
+.register-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 32px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="register-wrap">
+  <div class="register-container">
+
+    <div class="register-header fade-up">
+      <h1>✨ Create account</h1>
+      <p>Register to demo the full session + cookie flow.</p>
+    </div>
+
+    <div class="register-card fade-up fade-up-1">
+      <form method="POST" id="reg-form">
+
+        <div class="form-group">
+          <label class="form-label">Username</label>
+          <input class="form-input" type="text" name="username" placeholder="yourname" autocomplete="username" autofocus required>
+          <div class="form-hint">Lowercase, no spaces.</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input class="form-input" type="email" name="email" placeholder="you@example.com" autocomplete="email" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input class="form-input" type="password" name="password" id="pw" placeholder="Min 4 characters" autocomplete="new-password" required>
+        </div>
+
+        <div class="form-group" style="margin-bottom:24px">
+          <label class="form-label">Confirm password</label>
+          <input class="form-input" type="password" name="confirm_password" id="pw2" placeholder="Repeat password" autocomplete="new-password" required>
+          <div class="form-hint" id="pw-match"></div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full" id="reg-btn">
+          <span>Create Account</span>
+          <span>→</span>
+        </button>
+      </form>
+
+      <div class="divider"><span class="divider-label">already have one?</span></div>
+
+      <a href="/" class="btn btn-ghost btn-full" style="text-decoration:none">Sign In</a>
+    </div>
+
+    <!-- What gets stored note -->
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;" class="fade-up fade-up-2">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:.1em;margin-bottom:10px">WHAT GETS STORED</div>
+      <div class="code-block" style="font-size:11px">
+        USERS_DB[username] = {<br>
+        &nbsp;&nbsp;<span class="str">"password_hash"</span>: sha256(password + salt),<br>
+        &nbsp;&nbsp;<span class="cm"># Plain password is NEVER stored</span><br>
+        &nbsp;&nbsp;<span class="str">"email"</span>: email,<br>
+        &nbsp;&nbsp;<span class="str">"joined"</span>: today,<br>
+        &nbsp;&nbsp;<span class="str">"role"</span>: <span class="str">"User"</span><br>
+        }
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const pw = document.getElementById('pw');
+const pw2 = document.getElementById('pw2');
+const hint = document.getElementById('pw-match');
+function checkMatch() {
+  if (!pw2.value) { hint.textContent=''; return; }
+  if (pw.value === pw2.value) {
+    hint.textContent = '✓ Passwords match';
+    hint.style.color = 'var(--green)';
+  } else {
+    hint.textContent = '✗ Passwords do not match';
+    hint.style.color = 'var(--red)';
+  }
+}
+pw.addEventListener('input', checkMatch);
+pw2.addEventListener('input', checkMatch);
+document.getElementById('reg-form').addEventListener('submit', function(e) {
+  if (pw.value !== pw2.value) { e.preventDefault(); return; }
+  document.getElementById('reg-btn').disabled = true;
+  document.getElementById('reg-btn').textContent = 'Creating…';
+});
+</script>
+{% endblock %}

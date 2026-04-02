@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% block title %}Login — Cookie & Session Demo{% endblock %}
+
+{% block head %}
+<style>
+.login-wrap {
+  min-height: calc(100vh - 56px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: -40px;
+  padding: 40px 0;
+}
+.login-container {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.login-header { text-align: center; margin-bottom: 4px; }
+.login-header h1 {
+  font-size: 26px; font-weight: 700; margin-bottom: 6px;
+  letter-spacing: -.03em;
+}
+.login-header p { font-size: 13px; color: var(--muted); }
+
+.login-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 32px;
+}
+
+.demo-creds {
+  background: var(--card);
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  padding: 12px 16px;
+}
+.demo-creds-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; color: var(--muted);
+  letter-spacing: .1em; margin-bottom: 10px;
+}
+.demo-creds-row {
+  display: flex; align-items: center; justify-content: space-between;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+.demo-creds-row:last-child { border-bottom: none; }
+.demo-creds-row .k { color: var(--muted); }
+.demo-creds-row .v { color: var(--accent); }
+.use-btn {
+  font-size: 10px; color: var(--green);
+  cursor: pointer; text-decoration: underline;
+  background: none; border: none;
+  font-family: 'JetBrains Mono', monospace;
+}
+.use-btn:hover { color: var(--teal); }
+
+.how-it-works {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+}
+.how-title {
+  font-size: 12px; font-weight: 600; color: var(--muted);
+  letter-spacing: .08em; text-transform: uppercase; margin-bottom: 14px;
+}
+.how-step {
+  display: flex; gap: 12px; margin-bottom: 12px; align-items: flex-start;
+}
+.how-step:last-child { margin-bottom: 0; }
+.how-num {
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--accent-g); border: 1px solid rgba(88,166,255,.3);
+  color: var(--accent); font-size: 10px; font-weight: 600;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 1px;
+}
+.how-text { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.how-text strong { color: var(--text); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="login-wrap">
+  <div class="login-container">
+
+    <div class="login-header fade-up">
+      <h1>🔐 Welcome back</h1>
+      <p>Sign in to explore sessions, cookies, and JWT authentication.</p>
+    </div>
+
+    <!-- Demo credentials -->
+    <div class="demo-creds fade-up fade-up-1">
+      <div class="demo-creds-title">DEMO CREDENTIALS</div>
+      <div class="demo-creds-row">
+        <span class="k">username</span>
+        <span class="v">admin</span>
+        <button class="use-btn" onclick="fillCreds('admin','1234')">use →</button>
+      </div>
+      <div class="demo-creds-row">
+        <span class="k">password</span>
+        <span class="v">1234</span>
+      </div>
+      <div class="demo-creds-row" style="margin-top:6px">
+        <span class="k">username</span>
+        <span class="v">manju</span>
+        <button class="use-btn" onclick="fillCreds('manju','password')">use →</button>
+      </div>
+      <div class="demo-creds-row">
+        <span class="k">password</span>
+        <span class="v">password</span>
+      </div>
+    </div>
+
+    <!-- Login form -->
+    <div class="login-card fade-up fade-up-2">
+      <form method="POST" id="login-form">
+        <div class="form-group">
+          <label class="form-label" for="username">Username</label>
+          <input
+            class="form-input" type="text" id="username" name="username"
+            placeholder="admin" autocomplete="username" autofocus required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <input
+            class="form-input" type="password" id="password" name="password"
+            placeholder="••••••••" autocomplete="current-password" required>
+        </div>
+
+        <div class="form-group" style="margin-bottom:24px">
+          <label class="checkbox-row">
+            <input type="checkbox" name="remember_me" id="remember_me">
+            Remember me for {{ 7 }} days
+            <span class="badge badge-amber" style="margin-left:4px">COOKIE</span>
+          </label>
+          <div class="form-hint" style="margin-top:6px;margin-left:23px">
+            Sets a secure <code>remember_token</code> cookie in your browser.
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full" id="submit-btn">
+          <span>Sign In</span>
+          <span>→</span>
+        </button>
+      </form>
+
+      <div class="divider"><span class="divider-label">or</span></div>
+
+      <a href="/register" class="btn btn-ghost btn-full" style="text-decoration:none">
+        Create a new account
+      </a>
+    </div>
+
+    <!-- How it works -->
+    <div class="how-it-works fade-up fade-up-3">
+      <div class="how-title">What happens when you log in</div>
+      <div class="how-step">
+        <div class="how-num">1</div>
+        <div class="how-text">
+          <strong>Password verified</strong> — SHA-256 hash compared (bcrypt in production)
+        </div>
+      </div>
+      <div class="how-step">
+        <div class="how-num">2</div>
+        <div class="how-text">
+          <strong>Session created</strong> — <code style="color:var(--accent);font-family:JetBrains Mono">session["user"] = username</code> stored server-side
+        </div>
+      </div>
+      <div class="how-step">
+        <div class="how-num">3</div>
+        <div class="how-text">
+          <strong>Cookies set</strong> — theme preference + last-seen timestamp written to browser
+        </div>
+      </div>
+      <div class="how-step">
+        <div class="how-num">4</div>
+        <div class="how-text">
+          <strong>Remember Me?</strong> — a <code style="color:var(--amber);font-family:JetBrains Mono">remember_token</code> cookie keeps you logged in across browser restarts
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function fillCreds(u, p) {
+  document.getElementById('username').value = u;
+  document.getElementById('password').value = p;
+  document.getElementById('username').focus();
+}
+document.getElementById('login-form').addEventListener('submit', function() {
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span>Signing in…</span>';
+});
+</script>
+{% endblock %}
