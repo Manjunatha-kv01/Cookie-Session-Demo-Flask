@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block head %}
+<style>
+.page-hdr{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:28px;}
+.page-title{font-size:22px;font-weight:700;letter-spacing:-.02em;margin-bottom:3px;}
+.page-sub{font-size:13px;color:var(--muted);}
+.tab-row{display:flex;border-bottom:1px solid var(--border);margin-bottom:0;overflow-x:auto;}
+.tab{padding:11px 18px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);cursor:pointer;background:none;border:none;border-bottom:2px solid transparent;transition:all .2s;letter-spacing:.07em;white-space:nowrap;}
+.tab.on{color:var(--blue);border-bottom-color:var(--blue);}
+.tab-panel{display:none;padding:22px;}
+.tab-panel.on{display:block;}
+.storage-wrap{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:22px;}
+.kv-key{font-family:'JetBrains Mono',monospace;color:#f9a8d4;word-break:break-all;}
+.kv-val{font-family:'JetBrains Mono',monospace;color:#86efac;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.kv-val.truncated{cursor:pointer;text-decoration:underline dotted;}
+.theme-grid{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;}
+.theme-btn{padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:12px;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif;display:flex;align-items:center;gap:7px;}
+.theme-btn:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-g);}
+.theme-btn.active{border-color:var(--green);color:var(--green);background:var(--green-g);}
+.swatch{width:11px;height:11px;border-radius:50%;}
+.flow-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:14px;}
+.flow-n{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:7px 13px;font-family:'JetBrains Mono',monospace;font-size:10px;white-space:nowrap;}
+.flow-n.session{border-color:rgba(88,166,255,.4);color:var(--blue);background:var(--blue-g);}
+.flow-n.cookie{border-color:rgba(227,179,65,.4);color:var(--amber);background:var(--amber-g);}
+.flow-n.server{border-color:rgba(63,185,80,.4);color:var(--green);background:var(--green-g);}
+.flow-arr{color:var(--dim);font-size:14px;}
+.activity-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:12px;}
+.activity-row:last-child{border-bottom:none;}
+.act-icon{font-size:14px;flex-shrink:0;}
+.act-time{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--dim);min-width:120px;}
+.act-action{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;}
+.act-detail{font-size:11px;color:var(--muted);}
+.status-ok{color:var(--green);}
+.status-fail{color:var(--red);}
+.status-blocked{color:var(--amber);}
+.jwt-part-h{color:#ff7b72;}
+.jwt-part-p{color:#a5d6ff;}
+.jwt-part-s{color:#3fb950;}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- HEADER -->
+<div class="page-hdr fu">
+  <div>
+    <div class="page-title">👋 Welcome, {{ user.username }}</div>
+    <div class="page-sub">
+      <span class="badge badge-green">🔒 Session active</span>
+      &nbsp;{{ user.email }}&nbsp;·&nbsp;{{ user.role | title }}&nbsp;·&nbsp;
+      <span style="color:var(--muted)">Last login: {{ user.last_login.strftime('%d %b %Y, %H:%M UTC') if user.last_login else '—' }}</span>
+    </div>
+  </div>
+  <div style="display:flex;gap:7px;flex-wrap:wrap">
+    {% if user.is_admin %}
+      <a href="/admin" class="badge badge-purple" style="text-decoration:none;cursor:pointer">👑 Admin Panel</a>
+    {% endif %}
+    <a href="/api/me" target="_blank" class="badge badge-blue" style="text-decoration:none;cursor:pointer">⚡ API JSON</a>
+  </div>
+</div>
+
+<!-- METRICS -->
+<div class="g4 fu fu1" style="margin-bottom:22px">
+  <div class="metric">
+    <div class="metric-lbl">Session Age</div>
+    <div class="metric-val" style="font-size:18px">{{ session_age }}</div>
+    <div class="metric-sub">Server-side · auto-expiry 30m</div>
+  </div>
+  <div class="metric">
+    <div class="metric-lbl">Active Cookies</div>
+    <div class="metric-val">{{ cookie_info|length }}</div>
+    <div class="metric-sub">Stored in browser</div>
+  </div>
+  <div class="metric">
+    <div class="metric-lbl">Role</div>
+    <div class="metric-val" style="font-size:18px">{{ user.role | title }}</div>
+    <div class="metric-sub">RBAC enforced on all routes</div>
+  </div>
+  <div class="metric">
+    <div class="metric-lbl">Last Seen</div>
+    <div class="metric-val" style="font-size:14px">{{ last_seen }}</div>
+    <div class="metric-sub">From browser cookie</div>
+  </div>
+</div>
+
+<!-- STORAGE VIEWER -->
+<div class="slabel fu fu2">LIVE STORAGE VIEWER</div>
+<div class="storage-wrap fu fu2">
+  <div class="tab-row">
+    <button class="tab on" onclick="showTab('session')">🖥 Session</button>
+    <button class="tab" onclick="showTab('cookies')">🍪 Cookies</button>
+    <button class="tab" onclick="showTab('jwt')">⚡ JWT</button>
+    <button class="tab" onclick="showTab('compare')">📊 Comparison</button>
+  </div>
+
+  <!-- Session -->
+  <div class="tab-panel on" id="tp-session">
+    <p style="font-size:12px;color:var(--muted);margin-bottom:14px">Stored <strong style="color:var(--text)">on the server</strong>. The browser only holds a signed pointer cookie.</p>
+    <table class="tbl">
+      <thead><tr><th>Key</th><th>Value</th><th>Type</th><th>Where</th></tr></thead>
+      <tbody>
+        <tr><td class="kv-key">session["user_id"]</td><td class="kv-val">{{ user.id }}</td><td><span class="badge badge-blue">SESSION</span></td><td style="font-size:11px;color:var(--muted)">Server memory</td></tr>
+        <tr><td class="kv-key">session["username"]</td><td class="kv-val">{{ user.username }}</td><td><span class="badge badge-blue">SESSION</span></td><td style="font-size:11px;color:var(--muted)">Server memory</td></tr>
+        <tr><td class="kv-key">session["role"]</td><td class="kv-val">{{ user.role }}</td><td><span class="badge badge-blue">SESSION</span></td><td style="font-size:11px;color:var(--muted)">Server memory</td></tr>
+        <tr><td class="kv-key">session["login_at"]</td><td class="kv-val">{{ session.get('login_at','—') }}</td><td><span class="badge badge-blue">SESSION</span></td><td style="font-size:11px;color:var(--muted)">Server memory</td></tr>
+      </tbody>
+    </table>
+    <div class="code-block" style="margin-top:14px;font-size:10px">
+      <span class="cm"># Flask session — server sets, server reads</span><br>
+      <span class="fn">session</span>[<span class="str">"user_id"</span>] = user.id &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="cm"># set on login</span><br>
+      user_id = <span class="fn">session</span>.get(<span class="str">"user_id"</span>) &nbsp;&nbsp;&nbsp;<span class="cm"># read on request</span><br>
+      <span class="fn">session</span>.clear() &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="cm"># clear on logout</span>
+    </div>
+  </div>
+
+  <!-- Cookies -->
+  <div class="tab-panel" id="tp-cookies">
+    <p style="font-size:12px;color:var(--muted);margin-bottom:14px">Stored <strong style="color:var(--text)">in your browser</strong>. Sent automatically with every HTTP request.</p>
+    <table class="tbl">
+      <thead><tr><th>Cookie</th><th>Value</th><th>Purpose</th><th>Flags</th></tr></thead>
+      <tbody>
+        {% for name, value in cookie_info.items() %}
+        <tr>
+          <td class="kv-key">{{ name }}</td>
+          <td class="kv-val truncated" title="{{ value }}">{{ value[:48] }}{% if value|length > 48 %}…{% endif %}</td>
+          <td>
+            {% if 'theme' in name %}<span class="badge badge-amber">Theme</span>
+            {% elif 'session' in name %}<span class="badge badge-blue">Auth pointer</span>
+            {% elif 'seen' in name %}<span class="badge badge-green">Tracking</span>
+            {% elif 'remember' in name %}<span class="badge badge-purple">Remember Me</span>
+            {% else %}<span class="badge badge-purple">Other</span>{% endif %}
+          </td>
+          <td style="font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--muted)">
+            {% if 'session' in name %}httpOnly{% elif 'theme' in name %}samesite=Lax{% else %}samesite=Lax{% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" style="text-align:center;color:var(--muted);padding:18px">No visible cookies.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="code-block" style="margin-top:14px;font-size:10px">
+      <span class="cm"># Set cookie (server)</span><br>
+      resp.set_cookie(<span class="str">"user_theme"</span>, <span class="str">"{{ theme }}"</span>,<br>
+      &nbsp;&nbsp;max_age=<span class="val">2592000</span>, httponly=<span class="kw">False</span>, samesite=<span class="str">"Lax"</span>)<br>
+      <span class="cm"># Read cookie (server)</span><br>
+      theme = request.cookies.get(<span class="str">"user_theme"</span>, <span class="str">"dark"</span>)
+    </div>
+  </div>
+
+  <!-- JWT -->
+  <div class="tab-panel" id="tp-jwt">
+    <p style="font-size:12px;color:var(--muted);margin-bottom:14px"><strong style="color:var(--text)">Stateless</strong> — no server storage. User data encoded into a signed token. Perfect for APIs &amp; microservices.</p>
+    <div id="jwt-out">
+      <button class="btn btn-ghost" onclick="fetchJWT()" id="jwt-btn">⚡ Generate Access + Refresh Tokens</button>
+    </div>
+    <div class="code-block" style="margin-top:14px;font-size:10px">
+      <span class="cm"># POST /api/auth/login → returns both tokens</span><br>
+      {<br>
+      &nbsp;&nbsp;<span class="str">"access_token"</span>:  <span class="jwt-part-h">header</span>.<span class="jwt-part-p">payload</span>.<span class="jwt-part-s">sig</span>, &nbsp;<span class="cm"># 1h</span><br>
+      &nbsp;&nbsp;<span class="str">"refresh_token"</span>: <span class="jwt-part-h">header</span>.<span class="jwt-part-p">payload</span>.<span class="jwt-part-s">sig</span>, &nbsp;<span class="cm"># 7d</span><br>
+      &nbsp;&nbsp;<span class="str">"token_type"</span>:    <span class="str">"Bearer"</span><br>
+      }
+    </div>
+  </div>
+
+  <!-- Comparison -->
+  <div class="tab-panel" id="tp-compare">
+    <div class="g3" style="gap:14px">
+      {% for item in [
+        ('🔐','Session','Server-side','blue',['Stored on server — tamper-proof','Instant revocation on logout','Requires Redis to scale horizontally','Best for: login auth, shopping cart']),
+        ('🍪','Cookie','Client-side','amber',['Stored in browser — 4KB limit','Survives browser restarts (persistent)','httpOnly = JS cannot steal it','Best for: theme, language, remember-me']),
+        ('⚡','JWT','Stateless','purple',['No server storage — scales infinitely','Self-contained (user info in token)','Hard to revoke (need blocklist)','Best for: REST APIs, microservices']),
+      ] %}
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden">
+        <div style="padding:11px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:7px">
+          <span>{{ item[0] }}</span>
+          <span style="font-weight:600;font-size:13px">{{ item[1] }}</span>
+          <span class="badge badge-{{ item[3] }}" style="margin-left:auto">{{ item[2] }}</span>
+        </div>
+        <div style="padding:13px 14px">
+          {% for point in item[4] %}
+          <div style="display:flex;gap:7px;font-size:11px;color:var(--muted);margin-bottom:7px">
+            <span style="color:var(--{{ item[3] }});flex-shrink:0">▸</span>{{ point }}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- THEME -->
+<div class="slabel fu fu2">THEME — COOKIE POWERED</div>
+<div class="card fu fu2" style="margin-bottom:22px">
+  <div class="card-title">🎨 Pick Theme</div>
+  <p style="font-size:12px;color:var(--muted)">Sets a <code style="color:var(--amber)">user_theme</code> cookie (30 days). Survives logout. Theme is also saved to your DB profile.</p>
+  <div class="theme-grid">
+    {% for t, bg, bd in [('dark','#0d1117','#30363d'),('light','#f6f8fa','#d0d7de'),('solarized','#002b36','#2aa198'),('ocean','#0e1628','#89b4fa'),('midnight','#08090e','#7aa2f7'),('forest','#0b120e','#89c98a')] %}
+    <button class="theme-btn {% if theme == t %}active{% endif %}" onclick="setTheme('{{ t }}');this.closest('.theme-grid').querySelectorAll('.theme-btn').forEach(b=>b.classList.toggle('active',b.textContent.trim().toLowerCase()==='{{ t }}'))">
+      <span class="swatch" style="background:{{ bg }};border:1px solid {{ bd }}"></span>
+      {{ t | title }}
+    </button>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- DATA FLOW -->
+<div class="slabel fu fu3">DATA FLOW ON EVERY REQUEST</div>
+<div class="card fu fu3" style="margin-bottom:22px">
+  <div class="flow-row">
+    <div class="flow-n">📱 Browser</div>
+    <span class="flow-arr">→</span>
+    <div class="flow-n cookie">🍪 auto-sends all cookies</div>
+    <span class="flow-arr">→</span>
+    <div class="flow-n server">⚙️ Flask routes</div>
+    <span class="flow-arr">→</span>
+    <div class="flow-n session">🔐 @login_required validates session</div>
+    <span class="flow-arr">→</span>
+    <div class="flow-n cookie">🎨 reads theme cookie</div>
+    <span class="flow-arr">→</span>
+    <div class="flow-n server">📄 renders page</div>
+  </div>
+</div>
+
+<!-- ACTIVITY LOG -->
+<div class="slabel fu fu3">YOUR ACTIVITY LOG</div>
+<div class="card fu fu3">
+  <div class="card-title">📋 Recent Events</div>
+  {% for log in recent_logs %}
+  <div class="activity-row">
+    <span class="act-icon">{% if 'LOGIN' in log.action %}🔑{% elif 'LOGOUT' in log.action %}🚪{% elif 'REGISTER' in log.action %}✨{% else %}⚙️{% endif %}</span>
+    <span class="act-time">{{ log.created_at.strftime('%d %b %H:%M') }}</span>
+    <span class="act-action status-{{ log.status }}">{{ log.action }}</span>
+    <span class="act-detail">{{ log.detail or '' }}</span>
+    <span style="margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--dim)">{{ log.ip_address }}</span>
+  </div>
+  {% else %}
+  <p style="font-size:12px;color:var(--muted)">No activity recorded yet.</p>
+  {% endfor %}
+  <div style="margin-top:14px">
+    <a href="/profile" class="btn btn-ghost" style="font-size:12px">View full history →</a>
+  </div>
+</div>
+
+<!-- LOGOUT -->
+<div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap" class="fu fu3">
+  <a href="/logout" class="btn btn-danger">🚪 Logout (clears session)</a>
+  <a href="/api/me" target="_blank" class="btn btn-ghost">🔗 View /api/me →</a>
+  <a href="/api/health" target="_blank" class="btn btn-ghost">💚 Health check</a>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showTab(id) {
+  const ids = ['session','cookies','jwt','compare'];
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('on', ids[i] === id));
+  ids.forEach(i => {
+    const p = document.getElementById('tp-'+i);
+    if(p) p.classList.toggle('on', i === id);
+  });
+}
+
+async function fetchJWT() {
+  const btn = document.getElementById('jwt-btn');
+  btn.disabled = true; btn.textContent = 'Fetching…';
+  try {
+    const r = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({username:'{{ user.username }}', password:'Admin@123'})
+    });
+    const d = await r.json();
+    if (d.access_token) {
+      const [ah,ap,as_] = d.access_token.split('.');
+      const [rh,rp,rs] = (d.refresh_token||'').split('.');
+      document.getElementById('jwt-out').innerHTML = `
+        <div style="margin-bottom:10px">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);margin-bottom:7px">ACCESS TOKEN (1hr)</div>
+          <div class="code-block" style="font-size:10px;word-break:break-all">
+            <span class="jwt-part-h">${ah}</span>.<span class="jwt-part-p">${ap}</span>.<span class="jwt-part-s">${as_}</span>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);margin-bottom:7px">REFRESH TOKEN (7d)</div>
+          <div class="code-block" style="font-size:10px;word-break:break-all">
+            <span class="jwt-part-h">${rh}</span>.<span class="jwt-part-p">${rp}</span>.<span class="jwt-part-s">${rs}</span>
+          </div>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:10px">
+          <span style="color:#ff7b72">■ Header</span> &nbsp;
+          <span style="color:#a5d6ff">■ Payload</span> &nbsp;
+          <span style="color:#3fb950">■ Signature (HMAC-SHA256)</span> &nbsp; — POST /api/auth/login
+        </div>`;
+      toast('JWT tokens generated ✓', 'success');
+    } else {
+      toast('Use correct credentials in POST /api/auth/login', 'warn');
+      btn.disabled = false; btn.textContent = '⚡ Generate Access + Refresh Tokens';
+    }
+  } catch(e) {
+    btn.disabled = false; btn.textContent = '⚡ Generate Tokens';
+    toast('POST /api/auth/login directly with JSON credentials', 'info');
+  }
+}
+</script>
+{% endblock %}

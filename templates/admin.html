@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel{% endblock %}
+{% block head %}
+<style>
+.page-title{font-size:22px;font-weight:700;letter-spacing:-.02em;margin-bottom:3px;}
+.page-sub{font-size:13px;color:var(--muted);margin-bottom:28px;}
+.role-badge{font-family:'JetBrains Mono',monospace;font-size:9px;padding:2px 8px;border-radius:100px;border:1px solid;}
+.role-admin{background:var(--purple-g);border-color:rgba(188,140,255,.3);color:var(--purple);}
+.role-mod{background:var(--amber-g);border-color:rgba(227,179,65,.3);color:var(--amber);}
+.role-user{background:var(--blue-g);border-color:rgba(88,166,255,.3);color:var(--blue);}
+.status-badge{font-family:'JetBrains Mono',monospace;font-size:9px;padding:2px 8px;border-radius:100px;border:1px solid;}
+.status-ok{background:var(--green-g);border-color:rgba(63,185,80,.3);color:var(--green);}
+.status-off{background:var(--red-g);border-color:rgba(248,81,73,.3);color:var(--red);}
+.chart-wrap{display:flex;align-items:flex-end;gap:8px;height:80px;padding:0 4px;}
+.chart-bar-g{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;}
+.chart-bar{width:100%;border-radius:3px 3px 0 0;background:var(--blue-g);border:1px solid rgba(88,166,255,.3);transition:all .3s;min-height:4px;}
+.chart-lbl{font-family:'JetBrains Mono',monospace;font-size:8px;color:var(--dim);}
+.chart-val{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--blue);}
+.act-icon{font-size:13px;}
+.log-action{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;}
+.log-ok{color:var(--green);} .log-fail{color:var(--red);} .log-blocked{color:var(--amber);}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="fu">
+  <div class="page-title">👑 Admin Panel</div>
+  <div class="page-sub">User management · Audit logs · System metrics</div>
+</div>
+
+<!-- METRICS -->
+<div class="g4 fu fu1" style="margin-bottom:24px">
+  <div class="metric">
+    <div class="metric-lbl">Total Users</div>
+    <div class="metric-val">{{ total_users }}</div>
+    <div class="metric-sub">{{ active_users }} active</div>
+  </div>
+  <div class="metric">
+    <div class="metric-lbl">Total Logins</div>
+    <div class="metric-val">{{ total_logins }}</div>
+    <div class="metric-sub">All time</div>
+  </div>
+  <div class="metric">
+    <div class="metric-lbl">Failed Attempts</div>
+    <div class="metric-val" style="color:var(--red)">{{ failed_logins }}</div>
+    <div class="metric-sub">Security events</div>
+  </div>
+  <div class="metric">
+    <div class="metric-lbl">Success Rate</div>
+    <div class="metric-val" style="color:var(--green)">
+      {% if total_logins > 0 %}{{ "%.0f"|format((total_logins / (total_logins + failed_logins)) * 100) }}%{% else %}—{% endif %}
+    </div>
+    <div class="metric-sub">Login success</div>
+  </div>
+</div>
+
+<!-- LOGIN CHART -->
+<div class="slabel fu fu2">LOGINS — LAST 7 DAYS</div>
+<div class="card fu fu2" style="margin-bottom:22px">
+  {% set max_c = chart | map(attribute='count') | max | default(1) %}
+  {% set max_c = max_c if max_c > 0 else 1 %}
+  <div class="chart-wrap">
+    {% for day in chart %}
+    <div class="chart-bar-g">
+      <div class="chart-val">{{ day.count }}</div>
+      <div class="chart-bar" style="height:{{ [((day.count / max_c) * 60) | int, 4] | max }}px;{% if day.count > 0 %}background:var(--blue-g);border-color:rgba(88,166,255,.5);{% endif %}"></div>
+      <div class="chart-lbl">{{ day.date }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- USER MANAGEMENT -->
+<div class="slabel fu fu2">USER MANAGEMENT</div>
+<div class="card fu fu2" style="margin-bottom:22px">
+  <div class="card-title">👥 All Users</div>
+  <div style="overflow-x:auto">
+    <table class="tbl">
+      <thead><tr><th>ID</th><th>Username</th><th>Email</th><th>Role</th><th>Status</th><th>Joined</th><th>Last Login</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for u in all_users %}
+        <tr>
+          <td style="font-family:'JetBrains Mono',monospace;color:var(--dim);font-size:11px">{{ u.id }}</td>
+          <td style="font-weight:600">
+            {{ u.username }}
+            {% if u.id == user.id %}<span class="badge badge-green" style="font-size:8px;margin-left:5px">you</span>{% endif %}
+          </td>
+          <td style="font-size:12px;color:var(--muted)">{{ u.email }}</td>
+          <td><span class="role-badge role-{{ u.role }}">{{ u.role }}</span></td>
+          <td><span class="status-badge {% if u.is_active %}status-ok{% else %}status-off{% endif %}">{{ 'active' if u.is_active else 'inactive' }}</span></td>
+          <td style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--dim)">{{ u.created_at.strftime('%d %b %Y') if u.created_at else '—' }}</td>
+          <td style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted)">{{ u.last_login.strftime('%d %b, %H:%M') if u.last_login else '—' }}</td>
+          <td>
+            {% if u.id != user.id %}
+            <div style="display:flex;gap:5px">
+              <select onchange="changeRole({{ u.id }}, this.value)" style="background:var(--input-bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:10px;padding:3px 6px;font-family:'JetBrains Mono',monospace;cursor:pointer">
+                <option value="user"      {% if u.role=='user'      %}selected{% endif %}>user</option>
+                <option value="moderator" {% if u.role=='moderator' %}selected{% endif %}>moderator</option>
+                <option value="admin"     {% if u.role=='admin'     %}selected{% endif %}>admin</option>
+              </select>
+              <button onclick="toggleUser({{ u.id }}, this)" style="background:{% if u.is_active %}var(--red-g){% else %}var(--green-g){% endif %};border:1px solid {% if u.is_active %}rgba(248,81,73,.3){% else %}rgba(63,185,80,.3){% endif %};color:{% if u.is_active %}var(--red){% else %}var(--green){% endif %};border-radius:6px;font-size:10px;padding:3px 9px;cursor:pointer;font-family:'JetBrains Mono',monospace">
+                {{ 'disable' if u.is_active else 'enable' }}
+              </button>
+            </div>
+            {% else %}
+            <span style="font-size:11px;color:var(--dim)">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- AUDIT LOG -->
+<div class="slabel fu fu3">AUDIT LOG</div>
+<div class="card fu fu3">
+  <div class="card-title">📋 Recent Events</div>
+  <div style="overflow-x:auto">
+    <table class="tbl">
+      <thead><tr><th>Time</th><th>User</th><th>Action</th><th>Detail</th><th>IP</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for log in recent_logs %}
+        <tr>
+          <td style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--dim);white-space:nowrap">{{ log.created_at.strftime('%d %b, %H:%M:%S') }}</td>
+          <td style="font-weight:600;font-size:12px">{{ log.user.username if log.user else '—' }}</td>
+          <td><span class="log-action log-{{ log.status }}">{{ log.action }}</span></td>
+          <td style="font-size:11px;color:var(--muted)">{{ log.detail or '—' }}</td>
+          <td style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--dim)">{{ log.ip_address }}</td>
+          <td><span class="badge {% if log.status=='success' %}badge-green{% elif log.status=='failed' %}badge-red{% else %}badge-amber{% endif %}">{{ log.status }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div style="margin-top:14px">
+    <a href="/api/audit" target="_blank" class="btn btn-ghost" style="font-size:12px">View all via API →</a>
+  </div>
+</div>
+
+<!-- SYSTEM ARCHITECTURE -->
+<div class="slabel fu fu3">PRODUCTION ARCHITECTURE</div>
+<div class="card fu fu3">
+  <div class="card-title">🏗 Upgrade Flow</div>
+  <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);line-height:2.2">
+    <div>Browser → <span style="color:var(--blue)">Nginx</span> (reverse proxy + TLS) → <span style="color:var(--green)">Flask API</span> (gunicorn)</div>
+    <div style="padding-left:20px">→ <span style="color:var(--red)">Redis</span> (session store + rate limit) → <span style="color:var(--purple)">PostgreSQL</span> (user data + audit)</div>
+    <div style="padding-left:20px">→ <span style="color:var(--amber)">Docker</span> (containerised) → <span style="color:var(--teal)">GitHub Actions</span> (CI/CD)</div>
+  </div>
+  <div class="code-block" style="margin-top:14px;font-size:10px">
+    <span class="cm"># docker-compose.yml (included in project)</span><br>
+    services:<br>
+    &nbsp;&nbsp;web: &nbsp;&nbsp;&nbsp;Flask app (gunicorn 4 workers)<br>
+    &nbsp;&nbsp;redis: &nbsp;session store + rate-limit counter<br>
+    &nbsp;&nbsp;db: &nbsp;&nbsp;&nbsp;&nbsp;PostgreSQL 16<br>
+    &nbsp;&nbsp;nginx: &nbsp;reverse proxy, TLS termination
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function apiCall(url, method, body) {
+  const r = await fetch(url, {
+    method, headers: {'Content-Type':'application/json', 'X-CSRFToken': CSRF_TOKEN},
+    body: JSON.stringify(body)
+  });
+  return r.json();
+}
+
+async function changeRole(userId, newRole) {
+  const data = await fetch(`/api/users/${userId}/role`, {
+    method: 'PATCH',
+    headers: {'Content-Type':'application/json', 'Authorization': 'Bearer '},
+    body: JSON.stringify({role: newRole})
+  }).then(r=>r.json()).catch(()=>({}));
+  toast(data.message || `Role update sent — refresh to confirm`, 'info');
+}
+
+async function toggleUser(userId, btn) {
+  const data = await fetch(`/api/users/${userId}/toggle`, {
+    method: 'PATCH',
+    headers: {'Content-Type':'application/json', 'Authorization': 'Bearer '}
+  }).then(r=>r.json()).catch(()=>({}));
+  if (data.is_active !== undefined) {
+    toast(data.is_active ? 'User activated' : 'User deactivated', data.is_active ? 'success' : 'warn');
+    setTimeout(() => location.reload(), 800);
+  } else {
+    toast('Use /api/users/:id/toggle with a valid JWT token', 'info');
+  }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,14 @@
+flask>=3.0.0
+flask-sqlalchemy>=3.1.0
+flask-bcrypt>=1.0.1
+flask-wtf>=1.2.0
+flask-limiter>=3.5.0
+PyJWT>=2.8.0
+python-dotenv>=1.0.0
+
+# Production upgrades (uncomment as needed):
+# psycopg2-binary>=2.9.9     # PostgreSQL driver
+# redis>=5.0.0               # Redis client
+# flask-session>=0.6.0       # Redis-backed sessions
+# gunicorn>=21.2.0            # Production WSGI server
+# flask-mail>=0.9.1           # Email OTPs / notifications

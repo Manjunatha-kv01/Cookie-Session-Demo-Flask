@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<div class="fu" style="margin-bottom:24px">
+  <div style="font-size:22px;font-weight:700;letter-spacing:-.02em;margin-bottom:3px">👤 Profile</div>
+  <div style="font-size:13px;color:var(--muted)">{{ user.email }} · Joined {{ user.created_at.strftime('%d %b %Y') if user.created_at else '—' }}</div>
+</div>
+
+<div class="g2 fu fu1" style="margin-bottom:22px">
+  <div class="card">
+    <div class="card-title">Account Details</div>
+    <table class="tbl">
+      <tr><td style="color:var(--muted);font-size:12px;width:120px">Username</td><td style="font-weight:600">{{ user.username }}</td></tr>
+      <tr><td style="color:var(--muted);font-size:12px">Email</td><td>{{ user.email }}</td></tr>
+      <tr><td style="color:var(--muted);font-size:12px">Role</td><td><span class="badge badge-{% if user.role=='admin' %}purple{% elif user.role=='moderator' %}amber{% else %}blue{% endif %}">{{ user.role }}</span></td></tr>
+      <tr><td style="color:var(--muted);font-size:12px">Status</td><td><span class="badge badge-green">Active</span></td></tr>
+      <tr><td style="color:var(--muted);font-size:12px">Last login</td><td style="font-family:'JetBrains Mono',monospace;font-size:11px">{{ user.last_login.strftime('%d %b %Y, %H:%M UTC') if user.last_login else '—' }}</td></tr>
+      <tr><td style="color:var(--muted);font-size:12px">Last IP</td><td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted)">{{ user.last_ip or '—' }}</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <div class="card-title">🎨 Theme Preference</div>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:14px">Stored in both cookie (fast) and DB (persistent across devices).</p>
+    <div style="display:flex;gap:7px;flex-wrap:wrap">
+      {% for t, bg, bd in [('dark','#0d1117','#30363d'),('light','#f6f8fa','#d0d7de'),('solarized','#002b36','#2aa198'),('ocean','#0e1628','#89b4fa'),('midnight','#08090e','#7aa2f7'),('forest','#0b120e','#89c98a')] %}
+      <button onclick="setTheme('{{ t }}')" style="padding:7px 12px;border-radius:8px;border:1px solid {% if theme==t %}var(--green){% else %}var(--border){% endif %};background:{% if theme==t %}var(--green-g){% else %}var(--card){% endif %};color:{% if theme==t %}var(--green){% else %}var(--text){% endif %};font-size:11px;cursor:pointer;display:flex;align-items:center;gap:6px">
+        <span style="width:10px;height:10px;border-radius:50%;background:{{ bg }};border:1px solid {{ bd }};display:inline-block"></span>{{ t }}
+      </button>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="slabel fu fu2">FULL ACTIVITY HISTORY</div>
+<div class="card fu fu2">
+  {% for log in logs %}
+  <div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:12px">
+    <span>{% if 'LOGIN' in log.action %}🔑{% elif 'LOGOUT' in log.action %}🚪{% elif 'REGISTER' in log.action %}✨{% else %}⚙️{% endif %}</span>
+    <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--dim);min-width:130px">{{ log.created_at.strftime('%d %b %Y, %H:%M') }}</span>
+    <span style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;color:{% if log.status=='success' %}var(--green){% elif log.status=='failed' %}var(--red){% else %}var(--amber){% endif %}">{{ log.action }}</span>
+    <span style="color:var(--muted);font-size:11px">{{ log.detail or '' }}</span>
+    <span style="margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--dim)">{{ log.ip_address }}</span>
+  </div>
+  {% else %}
+  <p style="font-size:12px;color:var(--muted)">No activity recorded yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+{% block head %}
+<style>
+.auth-wrap{min-height:calc(100vh - 56px);display:flex;align-items:center;justify-content:center;margin-top:-36px;padding:40px 0;}
+.auth-box{width:100%;max-width:430px;display:flex;flex-direction:column;gap:18px;}
+.auth-hero{text-align:center;}
+.auth-hero h1{font-size:28px;font-weight:700;letter-spacing:-.03em;margin-bottom:5px;}
+.auth-hero p{font-size:13px;color:var(--muted);}
+.auth-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:30px;}
+.rule-list{margin-top:7px;display:flex;flex-direction:column;gap:3px;}
+.rule{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px;transition:color .2s;}
+.rule.pass{color:var(--green);}
+.rule.fail{color:var(--red);}
+.rule-dot{width:4px;height:4px;border-radius:50%;background:currentColor;flex-shrink:0;}
+.input-wrap{position:relative;}
+.pw-toggle{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);cursor:pointer;padding:2px;font-size:14px;}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-box">
+
+    <div class="auth-hero fu">
+      <h1>✨ Create account</h1>
+      <p>Register to explore the full session, cookie &amp; RBAC system.</p>
+    </div>
+
+    <div class="auth-card fu fu1">
+      <form method="POST" id="reg-form" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-group">
+          <label class="form-label">Username</label>
+          <input class="form-input" type="text" id="un" name="username"
+            value="{{ username|default('') }}" placeholder="yourname"
+            autocomplete="username" autofocus required>
+          <div class="form-hint" id="un-hint">3–32 chars · lowercase letters, numbers, underscores.</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input class="form-input" type="email" id="em" name="email"
+            value="{{ email|default('') }}" placeholder="you@example.com"
+            autocomplete="email" required>
+          <div class="form-hint" id="em-hint"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <div class="input-wrap">
+            <input class="form-input" type="password" id="pw" name="password"
+              placeholder="Min 8 chars with number + uppercase"
+              autocomplete="new-password" required style="padding-right:42px"
+              oninput="checkPw()">
+            <button type="button" class="pw-toggle" onclick="togglePw('pw','pw-eye')">👁</button>
+          </div>
+          <div class="strength-wrap"><div class="strength-bar" id="sw"></div></div>
+          <div class="rule-list">
+            <div class="rule" id="r-len"><span class="rule-dot"></span>At least 8 characters</div>
+            <div class="rule" id="r-up"><span class="rule-dot"></span>One uppercase letter</div>
+            <div class="rule" id="r-num"><span class="rule-dot"></span>One number</div>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:22px">
+          <label class="form-label">Confirm password</label>
+          <div class="input-wrap">
+            <input class="form-input" type="password" id="pw2" name="confirm_password"
+              placeholder="Repeat password" autocomplete="new-password" required
+              style="padding-right:42px" oninput="checkMatch()">
+            <button type="button" class="pw-toggle" onclick="togglePw('pw2','pw2-eye')">👁</button>
+          </div>
+          <div class="form-hint" id="match-hint"></div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full" id="reg-btn">
+          Create Account →
+        </button>
+      </form>
+
+      <div class="divider"><span class="divider-label">already have one?</span></div>
+      <a href="/login" class="btn btn-ghost btn-full" style="text-decoration:none">Sign In</a>
+    </div>
+
+    <!-- Security note -->
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;" class="fu fu2">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:.12em;margin-bottom:10px">STORED SECURELY AS</div>
+      <div class="code-block" style="font-size:10px">
+        <span class="cm"># Your password is NEVER stored as plaintext</span><br>
+        <span class="fn">bcrypt</span>.generate_password_hash(password, rounds=<span class="val">12</span>)<br>
+        <span class="cm"># → $2b$12$XhSn4Yp7kL8mQRz...</span><br>
+        <span class="cm"># 12 rounds = ~300ms · resistant to GPU brute-force</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function togglePw(id, btnId) {
+  const inp = document.getElementById(id);
+  const btn = document.getElementById(btnId);
+  if (inp.type === 'password') { inp.type = 'text'; if(btn) btn.textContent = '🙈'; }
+  else { inp.type = 'password'; if(btn) btn.textContent = '👁'; }
+}
+
+function checkPw() {
+  const v = document.getElementById('pw').value;
+  const hasLen = v.length >= 8;
+  const hasUp  = /[A-Z]/.test(v);
+  const hasNum = /\d/.test(v);
+  const score  = [hasLen, hasUp, hasNum].filter(Boolean).length;
+
+  rule('r-len', hasLen);
+  rule('r-up',  hasUp);
+  rule('r-num', hasNum);
+
+  const bar = document.getElementById('sw');
+  const colors = ['', '#ef4444', '#f59e0b', '#22c55e'];
+  const widths = ['0%', '33%', '66%', '100%'];
+  bar.style.width = widths[score];
+  bar.style.background = colors[score];
+  checkMatch();
+}
+
+function rule(id, pass) {
+  const el = document.getElementById(id);
+  el.classList.toggle('pass', pass);
+  el.classList.toggle('fail', !pass && document.getElementById('pw').value.length > 0);
+}
+
+function checkMatch() {
+  const p1 = document.getElementById('pw').value;
+  const p2 = document.getElementById('pw2').value;
+  const hint = document.getElementById('match-hint');
+  if (!p2) { hint.textContent = ''; return; }
+  if (p1 === p2) { hint.textContent = '✓ Passwords match'; hint.className = 'form-hint ok'; }
+  else { hint.textContent = '✗ Passwords do not match'; hint.className = 'form-hint err'; }
+}
+
+document.getElementById('reg-form').addEventListener('submit', function(e) {
+  const p1 = document.getElementById('pw').value;
+  const p2 = document.getElementById('pw2').value;
+  if (p1 !== p2) { e.preventDefault(); toast('Passwords do not match', 'error'); return; }
+  const btn = document.getElementById('reg-btn');
+  btn.disabled = true; btn.textContent = 'Creating…';
+});
+</script>
+{% endblock %}

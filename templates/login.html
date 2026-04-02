@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Login{% endblock %}
+{% block head %}
+<style>
+.auth-wrap{min-height:calc(100vh - 56px);display:flex;align-items:center;justify-content:center;margin-top:-36px;padding:40px 0;}
+.auth-box{width:100%;max-width:430px;display:flex;flex-direction:column;gap:18px;}
+.auth-hero{text-align:center;}
+.auth-hero h1{font-size:28px;font-weight:700;letter-spacing:-.03em;margin-bottom:5px;}
+.auth-hero p{font-size:13px;color:var(--muted);}
+.auth-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:30px;}
+.demo-box{background:var(--card2);border:1px dashed var(--border);border-radius:10px;padding:14px;}
+.demo-title{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:.12em;margin-bottom:10px;}
+.demo-row{display:flex;align-items:center;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:11px;padding:5px 0;border-bottom:1px solid var(--border);}
+.demo-row:last-child{border-bottom:none;}
+.dk{color:var(--muted);} .dv{color:var(--blue);}
+.use-btn{background:none;border:none;color:var(--green);font-family:'JetBrains Mono',monospace;font-size:10px;cursor:pointer;text-decoration:underline;}
+.use-btn:hover{color:var(--teal);}
+.info-box{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;}
+.info-title{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:.12em;margin-bottom:12px;}
+.info-row{display:flex;align-items:flex-start;gap:10px;margin-bottom:9px;font-size:12px;color:var(--muted);line-height:1.5;}
+.info-row:last-child{margin-bottom:0;}
+.info-num{width:18px;height:18px;border-radius:50%;background:var(--blue-g);border:1px solid rgba(88,166,255,.3);color:var(--blue);font-size:9px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+.info-row strong{color:var(--text);}
+.pw-toggle{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);cursor:pointer;padding:2px;font-size:14px;}
+.pw-toggle:hover{color:var(--text);}
+.input-wrap{position:relative;}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-box">
+
+    <div class="auth-hero fu">
+      <h1>🔐 Sign in</h1>
+      <p>Production-grade Flask auth — sessions, cookies, JWT, RBAC.</p>
+    </div>
+
+    <!-- Demo credentials -->
+    <div class="demo-box fu fu1">
+      <div class="demo-title">DEMO CREDENTIALS</div>
+      <div class="demo-row"><span class="dk">admin / Admin@123</span><span class="badge badge-purple" style="font-size:8px">ADMIN</span><button class="use-btn" onclick="fill('admin','Admin@123')">use →</button></div>
+      <div class="demo-row"><span class="dk">manju / Manju@123</span><span class="badge badge-blue" style="font-size:8px">USER</span><button class="use-btn" onclick="fill('manju','Manju@123')">use →</button></div>
+      <div class="demo-row"><span class="dk">tester / Test@1234</span><span class="badge badge-amber" style="font-size:8px">MOD</span><button class="use-btn" onclick="fill('tester','Test@1234')">use →</button></div>
+    </div>
+
+    <!-- Login form -->
+    <div class="auth-card fu fu2">
+      <form method="POST" id="login-form" novalidate>
+        <!-- CSRF token (hidden field) -->
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-group">
+          <label class="form-label" for="username">Username</label>
+          <input class="form-input" type="text" id="username" name="username"
+            value="{{ username|default('') }}" placeholder="admin"
+            autocomplete="username" autofocus required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <div class="input-wrap">
+            <input class="form-input" type="password" id="password" name="password"
+              placeholder="••••••••" autocomplete="current-password" required
+              style="padding-right:42px">
+            <button type="button" class="pw-toggle" onclick="togglePw()" id="pw-eye">👁</button>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:22px">
+          <label class="cb-row">
+            <input type="checkbox" name="remember_me" id="remember_me">
+            <span>Remember me for 7 days</span>
+            <span class="badge badge-amber">COOKIE</span>
+          </label>
+          <div class="form-hint" style="margin-top:5px;margin-left:22px">
+            Sets a secure <code>remember_token</code> cookie (httpOnly).
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full" id="submit-btn">
+          Sign In →
+        </button>
+      </form>
+
+      <div class="divider"><span class="divider-label">or</span></div>
+      <a href="/register" class="btn btn-ghost btn-full" style="text-decoration:none">Create new account</a>
+    </div>
+
+    <!-- What happens on login -->
+    <div class="info-box fu fu3">
+      <div class="info-title">WHAT HAPPENS WHEN YOU SIGN IN</div>
+      <div class="info-row"><div class="info-num">1</div><div><strong>CSRF validated</strong> — WTF token verified before any processing</div></div>
+      <div class="info-row"><div class="info-num">2</div><div><strong>Brute-force check</strong> — 5 fails in 15 min → account locked</div></div>
+      <div class="info-row"><div class="info-num">3</div><div><strong>bcrypt compare</strong> — timing-safe password verification</div></div>
+      <div class="info-row"><div class="info-num">4</div><div><strong>Session rotation</strong> — old session cleared, new ID issued</div></div>
+      <div class="info-row"><div class="info-num">5</div><div><strong>Audit logged</strong> — LOGIN event written to DB with IP + UA</div></div>
+      <div class="info-row"><div class="info-num">6</div><div><strong>Cookies set</strong> — theme + last_seen + optional remember_token</div></div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function fill(u, p) {
+  document.getElementById('username').value = u;
+  document.getElementById('password').value = p;
+}
+function togglePw() {
+  const inp = document.getElementById('password');
+  const btn = document.getElementById('pw-eye');
+  if (inp.type === 'password') { inp.type = 'text'; btn.textContent = '🙈'; }
+  else { inp.type = 'password'; btn.textContent = '👁'; }
+}
+document.getElementById('login-form').addEventListener('submit', function() {
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true; btn.textContent = 'Signing in…';
+});
+</script>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} Error{% endblock %}
+{% block content %}
+<div style="min-height:60vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px">
+  <div style="font-family:'JetBrains Mono',monospace;font-size:72px;font-weight:700;color:var(--border)">{{ code }}</div>
+  <div style="font-size:22px;font-weight:700">{{ title }}</div>
+  <div style="font-size:14px;color:var(--muted);max-width:400px">{{ message }}</div>
+  <div style="display:flex;gap:10px;margin-top:8px">
+    <a href="/" class="btn btn-primary">← Go Home</a>
+    <a href="javascript:history.back()" class="btn btn-ghost">Go Back</a>
+  </div>
+</div>
+{% endblock %}
